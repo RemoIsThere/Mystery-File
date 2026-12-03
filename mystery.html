@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xhtml="http://www.w3.org/1999/xhtml"
+     width="960" height="640" viewBox="0 0 960 640" role="img" aria-label="A file with two browser interpretations">
+  <title>Extension Shift — Dual-format demo</title>
+  <desc>Rename this same file from HTML to SVG to reveal a different browser-rendered view.</desc>
+  <style>
+    * { box-sizing: border-box; }
+    svg { background: #0b1020; }
+    .html-view, .svg-view { display: none; }
+    html .html-view { display: block; }
+    :root:not(html) .svg-view { display: block; }
+    .svg-label { font: 700 15px system-ui, sans-serif; letter-spacing: 3px; fill: #8c9bbd; }
+    .svg-title { font: 700 54px system-ui, sans-serif; fill: #f5f7ff; }
+    .svg-copy { font: 400 22px system-ui, sans-serif; fill: #b8c3dc; }
+    .svg-small { font: 600 14px system-ui, sans-serif; fill: #9eabc8; letter-spacing: 1px; }
+    .html-view .html-shell { width: 100%; height: 100%; padding: 58px 66px; color: #f5f7ff; font-family: Inter, ui-sans-serif, system-ui, sans-serif; background: radial-gradient(circle at 90% 15%, #1d3a67 0, transparent 38%), #0b1020; }
+    .html-view .eyebrow { color: #76e5c1; font-size: 13px; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; }
+    .html-view h1 { max-width: 680px; margin: 28px 0 18px; font-size: 58px; line-height: 1.02; letter-spacing: -.055em; }
+    .html-view p { max-width: 610px; color: #b8c3dc; font-size: 19px; line-height: 1.6; }
+    .html-view .pill { display: inline-block; margin-top: 24px; padding: 12px 17px; border: 1px solid #3b5277; border-radius: 999px; color: #d9e7ff; font-size: 13px; font-weight: 700; }
+    .html-view .orb { position: absolute; right: 110px; top: 175px; width: 170px; height: 170px; border-radius: 50%; background: radial-gradient(circle at 30% 25%, #d7fff4, #76e5c1 20%, #287e82 58%, #132b4d 78%); box-shadow: 0 0 80px #2cc9b477; }
+  </style>
+
+  <rect width="960" height="640" fill="#0b1020"/>
+
+  <!-- HTML interpretation: shown when the browser parses this as an HTML document. -->
+  <foreignObject class="html-view" x="0" y="0" width="960" height="640">
+    <div xmlns="http://www.w3.org/1999/xhtml" class="html-shell">
+      <div class="eyebrow">One file · two interpretations</div>
+      <h1>Welcome to the HTML side.</h1>
+      <p>You opened the exact same bytes as an HTML document. Rename the file to <strong>mystery.svg</strong>, then open it again to reveal its second view.</p>
+      <span class="pill">CURRENT VIEW: HTML</span>
+      <div class="orb"></div>
+    </div>
+  </foreignObject>
+
+  <!-- SVG interpretation: shown when the browser parses this as an SVG document. -->
+  <g class="svg-view">
+    <circle cx="780" cy="165" r="96" fill="#173e63"/>
+    <circle cx="780" cy="165" r="66" fill="#2e9c91"/>
+    <circle cx="780" cy="165" r="34" fill="#b6f5d9"/>
+    <path d="M64 485 C220 390 350 560 510 450 S790 405 900 490" fill="none" stroke="#29436b" stroke-width="2"/>
+    <text x="68" y="104" class="svg-label">SAME BYTES · DIFFERENT PARSER</text>
+    <text x="68" y="220" class="svg-title">Hello, SVG.</text>
+    <text x="68" y="273" class="svg-copy">The extension changed. The file did not.</text>
+    <text x="68" y="316" class="svg-copy">Your browser is now reading this as vector graphics.</text>
+    <rect x="68" y="370" width="224" height="48" rx="24" fill="#d8fff0"/>
+    <text x="180" y="400" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="700" letter-spacing="1" fill="#0b2830">CURRENT VIEW: SVG</text>
+    <text x="68" y="566" class="svg-small">TRY RENAMING IT BACK TO .HTML</text>
+  </g>
+</svg>

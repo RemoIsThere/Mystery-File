@@ -2,83 +2,1180 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#0b1020" />
-  <title>Extension Shift — One file, two views</title>
-  <meta name="description" content="Download one offline file, rename its extension, and see how your browser interprets the same bytes differently." />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#09080d" />
+  <meta name="description" content="One file. Four identities. A PNG/ZIP polyglot — rename it and watch how completely different apps react to the same bytes." />
+  <title>Extension Shift — One File. Four Identities.</title>
   <style>
-    :root { color-scheme: dark; --bg:#090e1b; --panel:#101a2e; --line:#263653; --muted:#9aabc9; --text:#f3f6ff; --mint:#76e5c1; --blue:#8ab8ff; }
-    * { box-sizing: border-box; }
-    body { margin:0; min-height:100vh; color:var(--text); background: radial-gradient(ellipse at 80% -10%, #19345a 0, transparent 42%), var(--bg); font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-    .wrap { width:min(1100px, calc(100% - 40px)); margin:0 auto; }
-    header { display:flex; justify-content:space-between; align-items:center; padding:28px 0; border-bottom:1px solid #ffffff12; }
-    .brand { display:flex; align-items:center; gap:11px; font-size:14px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
-    .mark { width:32px; height:32px; display:grid; place-items:center; border-radius:10px; color:#07131d; background:var(--mint); font-size:18px; }
-    .top-tag { color:var(--muted); font-size:12px; letter-spacing:.12em; text-transform:uppercase; }
-    main { padding:76px 0 66px; }
-    .hero { max-width:780px; }
-    .eyebrow { color:var(--mint); font-size:12px; font-weight:800; letter-spacing:.22em; text-transform:uppercase; }
-    h1 { margin:20px 0 18px; max-width:800px; font-size:clamp(44px, 7vw, 78px); line-height:.99; letter-spacing:-.065em; }
-    h1 span { color:var(--mint); }
-    .lead { max-width:680px; color:#b5c1d8; font-size:18px; line-height:1.65; }
-    .demo { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-top:52px; }
-    .card { padding:26px; border:1px solid var(--line); border-radius:20px; background:linear-gradient(145deg, #13213a, #0e1728); }
-    .card h2 { margin:0 0 10px; font-size:18px; letter-spacing:-.02em; }
-    .card p { margin:0; color:var(--muted); font-size:14px; line-height:1.65; }
-    .filebox { display:flex; align-items:center; gap:14px; margin:24px 0 18px; padding:16px; border:1px solid #33496a; border-radius:14px; background:#0a1324; }
-    .fileicon { width:46px; height:46px; display:grid; place-items:center; border-radius:13px; color:var(--mint); background:#163a3a; font-size:22px; }
-    .filename { font-size:14px; font-weight:750; }
-    .filesub { margin-top:4px; color:var(--muted); font-size:12px; }
-    a.button { display:inline-flex; justify-content:center; align-items:center; gap:10px; min-height:48px; padding:0 18px; border-radius:12px; background:var(--mint); color:#071a1b; text-decoration:none; font-size:14px; font-weight:850; transition:transform .15s ease, filter .15s ease; }
-    a.button:hover { transform:translateY(-2px); filter:brightness(1.06); }
-    .steps { display:grid; gap:16px; margin-top:22px; }
-    .step { display:flex; gap:13px; align-items:flex-start; color:#c7d2e6; font-size:14px; line-height:1.55; }
-    .num { flex:none; display:grid; place-items:center; width:25px; height:25px; border:1px solid #3b577b; border-radius:50%; color:var(--blue); font-size:12px; font-weight:800; }
-    code { padding:3px 7px; border:1px solid #2c3b57; border-radius:6px; background:#0a1324; color:#dce9ff; font-size:12px; }
-    .notice { display:flex; gap:12px; margin-top:24px; padding:16px 18px; border:1px solid #5b5132; border-radius:14px; background:#2a2417; color:#e7d9ad; font-size:13px; line-height:1.6; }
-    .notice strong { color:#fff0bd; }
-    .bottom { display:flex; justify-content:space-between; gap:20px; margin-top:48px; padding-top:22px; border-top:1px solid #ffffff12; color:#7f90ae; font-size:12px; }
-    @media (max-width:760px) { main{padding-top:54px}.demo{grid-template-columns:1fr}.top-tag{display:none}.bottom{flex-direction:column} }
+/* ══════════════════════════════════════
+   DESIGN TOKENS
+══════════════════════════════════════ */
+:root {
+  --bg:       #09080d;
+  --ink:      #0a0910;
+  --paper:    #f0eae0;
+  --muted:    #8e879e;
+  --line:     rgba(240,234,224,.1);
+  --ease:     cubic-bezier(.22,.8,.22,1);
+  --ease-out: cubic-bezier(0,.8,.2,1);
+  /* accent — overridden by JS on extension switch */
+  --a:        #d3ff00;
+  --a2:       #a64cff;
+  --ar:       211,255,0;
+}
+
+*,*::before,*::after { box-sizing:border-box; margin:0; padding:0; }
+html,body { width:100%; height:100%; overflow:hidden; background:var(--bg); }
+
+body {
+  font-family: Inter, "SF Pro Display", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing:antialiased;
+  color:var(--paper);
+  /* layered background — reacts to accent colour */
+  background:
+    radial-gradient(ellipse 55% 65% at 15% 58%, rgba(var(--ar),.1) 0%, transparent 100%),
+    radial-gradient(ellipse 50% 55% at 82% 28%, rgba(166,76,255,.18) 0%, transparent 100%),
+    linear-gradient(145deg, #0c0a12 0%, #09080d 50%, #0f0a19 100%);
+  transition: background 1.2s var(--ease);
+}
+
+/* halftone dot grain */
+body::before {
+  content:""; position:fixed; inset:0; z-index:40; pointer-events:none;
+  opacity:.11; mix-blend-mode:soft-light;
+  background-image:radial-gradient(rgba(255,255,255,.4) .5px, transparent .6px);
+  background-size:3.5px 3.5px;
+}
+
+/* slow scanlines drift */
+body::after {
+  content:""; position:fixed; inset:0; z-index:39; pointer-events:none;
+  background:repeating-linear-gradient(
+    0deg, transparent 0px 2px, rgba(0,0,0,.14) 2px 3.5px
+  );
+  animation: scanlines 10s linear infinite;
+}
+
+/* comic outer border */
+.c-border {
+  position:fixed; inset:0; z-index:200; pointer-events:none;
+  border:5px solid var(--ink);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);
+}
+
+/* ══════════════════════════════════════
+   SHELL / GRID
+══════════════════════════════════════ */
+.shell {
+  position:relative; width:100%; height:100svh; min-height:580px;
+  display:grid; grid-template-rows:auto 1fr;
+  overflow:hidden; isolation:isolate;
+}
+
+/* ══════════════════════════════════════
+   TOPBAR
+══════════════════════════════════════ */
+.topbar {
+  position:relative; z-index:30;
+  display:flex; align-items:center; justify-content:space-between; gap:14px;
+  padding:20px 36px 0;
+  animation: drop-in .65s var(--ease) both;
+}
+
+.brand { display:flex; align-items:center; gap:11px; }
+.brand-mark {
+  width:36px; height:36px; display:grid; place-items:center;
+  color:var(--ink); background:var(--a);
+  border:2px solid var(--paper); border-radius:10px 3px 10px 3px;
+  box-shadow:4px 4px 0 var(--a2);
+  transform:rotate(-6deg);
+  cursor:pointer; flex-shrink:0;
+  transition:transform .28s var(--ease), box-shadow .28s var(--ease), background .6s;
+}
+.brand-mark:hover { transform:rotate(-10deg) scale(1.12); box-shadow:6px 6px 0 var(--a2); }
+.brand-mark svg { width:19px; height:19px; }
+.brand-label { line-height:1; }
+.brand-name { font-size:11.5px; font-weight:950; letter-spacing:.17em; text-transform:uppercase; }
+.brand-sub { display:block; margin-top:3px; color:var(--muted); font-size:8px; font-weight:700; letter-spacing:.2em; text-transform:uppercase; }
+
+/* pill badge */
+.pill {
+  display:inline-flex; align-items:center; gap:8px;
+  padding:8px 13px; border-radius:999px;
+  border:1px solid rgba(255,255,255,.1);
+  background:rgba(18,15,24,.75); backdrop-filter:blur(16px);
+  font-size:8.5px; font-weight:800; letter-spacing:.16em; text-transform:uppercase;
+  color:#cdc8d8; cursor:default;
+  transition:border-color .4s;
+}
+.pill:hover { border-color:rgba(var(--ar),.35); }
+.pill-dot {
+  width:6px; height:6px; border-radius:50%;
+  background:var(--a); box-shadow:0 0 10px var(--a);
+  animation:pulse 1.9s ease-in-out infinite;
+  transition:background .6s, box-shadow .6s;
+}
+
+/* ══════════════════════════════════════
+   HERO — 50/50 split
+══════════════════════════════════════ */
+.hero {
+  display:grid; grid-template-columns:50% 50%;
+  min-height:0; overflow:hidden;
+}
+
+/* ─── LEFT — VISUAL STAGE ─── */
+.stage {
+  position:relative; overflow:hidden;
+  display:flex; align-items:center; justify-content:center;
+}
+
+/* giant accent glow centred behind card */
+.stage-glow {
+  position:absolute; z-index:1;
+  width:min(72%,560px); aspect-ratio:1;
+  left:50%; top:50%; transform:translate(-50%,-50%);
+  background:radial-gradient(circle,
+    rgba(var(--ar),.38) 0%,
+    rgba(166,76,255,.22) 38%,
+    transparent 70%
+  );
+  filter:blur(70px); border-radius:50%;
+  animation:glow-breathe 5s ease-in-out infinite;
+  transition:background 1.2s var(--ease);
+  pointer-events:none;
+}
+
+/* concentric energy rings */
+.rings {
+  position:absolute; z-index:2; inset:0;
+  display:flex; align-items:center; justify-content:center;
+  pointer-events:none;
+}
+.ring {
+  position:absolute; border-radius:50%;
+  border:1.5px solid;
+  animation:ring-expand 6s ease-in-out infinite;
+}
+.ring:nth-child(1) { width:280px; height:280px; border-color:rgba(var(--ar),.22); animation-delay:0s;   }
+.ring:nth-child(2) { width:400px; height:400px; border-color:rgba(166,76,255,.16); animation-delay:1.4s; }
+.ring:nth-child(3) { width:520px; height:520px; border-color:rgba(var(--ar),.1);   animation-delay:2.8s; }
+.ring:nth-child(4) { width:640px; height:640px; border-color:rgba(166,76,255,.07); animation-delay:4.2s; }
+
+/* particle canvas */
+#pcanvas { position:absolute; inset:0; z-index:3; pointer-events:none; }
+
+/* three.js card */
+#threeroot {
+  position:absolute; inset:0; z-index:4; cursor:pointer;
+  filter:drop-shadow(0 24px 80px rgba(0,0,0,.7))
+         drop-shadow(0 0 50px rgba(var(--ar),.2));
+  transition:filter 1s var(--ease);
+}
+#threeroot canvas { display:block; width:100%; height:100%; }
+
+/* fallback art (fades once texture loads) */
+.fart {
+  position:absolute; z-index:5; inset:0; pointer-events:none;
+  object-fit:cover; object-position:center;
+  opacity:.8; mix-blend-mode:screen;
+  mask-image:linear-gradient(90deg,#000 55%,transparent 100%);
+  transition:opacity .7s var(--ease);
+}
+
+/* comic-style diagonal speed lines layer */
+.speed-lines {
+  position:absolute; z-index:6; inset:0; pointer-events:none; opacity:.45;
+  background:
+    repeating-linear-gradient(
+      112deg,
+      transparent 0px, transparent 48px,
+      rgba(var(--ar),.03) 48px, rgba(var(--ar),.03) 50px
+    ),
+    repeating-linear-gradient(
+      158deg,
+      transparent 0px, transparent 72px,
+      rgba(255,255,255,.018) 72px, rgba(255,255,255,.018) 74px
+    );
+  animation:speed-shift 12s linear infinite;
+  transition:background 1.2s;
+}
+
+/* stamp badge bottom-left */
+.stamp {
+  position:absolute; z-index:7; left:6%; bottom:10%;
+  padding:9px 14px;
+  border:2.5px solid var(--paper); color:var(--paper);
+  background:rgba(9,8,13,.9); box-shadow:5px 5px 0 var(--a2);
+  font-size:8px; font-weight:950; letter-spacing:.22em; text-transform:uppercase;
+  transform:rotate(-7deg); cursor:pointer;
+  transition:transform .3s var(--ease), box-shadow .4s var(--ease);
+  animation:fade-up .9s .7s var(--ease) both;
+}
+.stamp:hover { transform:rotate(-2deg) scale(1.07); box-shadow:7px 7px 0 var(--a2); }
+
+/* POW / ZAP bursts */
+.burst {
+  position:absolute; z-index:7;
+  font-family:Impact,"Arial Black",sans-serif; font-weight:900;
+  letter-spacing:-.05em; text-transform:uppercase;
+  pointer-events:none; user-select:none;
+  cursor:pointer;
+}
+.burst-a {
+  top:13%; right:7%;
+  font-size:clamp(28px,3.8vw,58px); color:var(--a);
+  -webkit-text-stroke:1.5px var(--ink);
+  text-shadow:4px 4px 0 var(--a2), 7px 7px 0 rgba(0,0,0,.8), 0 0 50px rgba(var(--ar),.5);
+  animation:burst-bounce 3s ease-in-out infinite;
+  transition:color .6s, text-shadow .6s;
+}
+.burst-b {
+  bottom:22%; right:20%;
+  font-size:clamp(16px,2.2vw,32px); color:var(--a2);
+  -webkit-text-stroke:1px var(--ink);
+  text-shadow:3px 3px 0 rgba(0,0,0,.8), 0 0 30px currentColor;
+  animation:burst-bounce 4.2s 1.5s ease-in-out infinite;
+  transition:color .6s;
+}
+
+/* speech bubble */
+.bubble {
+  position:absolute; z-index:7; top:8%; left:30%;
+  background:var(--paper); border:3px solid var(--ink); border-radius:14px;
+  padding:8px 14px; color:var(--ink);
+  font-size:10px; font-weight:900; letter-spacing:.07em; text-transform:uppercase;
+  white-space:nowrap; box-shadow:4px 4px 0 var(--ink);
+  transform:rotate(-6deg);
+  animation:bubble-float 4s ease-in-out infinite;
+  pointer-events:none;
+}
+.bubble::after  { content:""; position:absolute; bottom:-13px; left:20px; border:6px solid transparent; border-top-color:var(--ink); }
+.bubble::before { content:""; position:absolute; bottom:-9px; left:21px; border:5px solid transparent; border-top-color:var(--paper); z-index:1; }
+
+/* vertical divider between panels */
+.hero::before {
+  content:""; position:absolute; z-index:20; left:50%; top:12%; bottom:8%;
+  width:1px; background:linear-gradient(180deg, transparent, rgba(255,255,255,.07) 30%, rgba(255,255,255,.07) 70%, transparent);
+  pointer-events:none;
+}
+
+/* ─── RIGHT — COPY PANEL ─── */
+.panel {
+  position:relative; z-index:10; overflow-y:auto; scrollbar-width:none;
+  display:flex; flex-direction:column; justify-content:center;
+  padding: 80px clamp(24px,4.5vw,68px) 36px clamp(16px,2vw,28px);
+  gap:0;
+}
+.panel::-webkit-scrollbar { display:none; }
+
+/* ── Eyebrow ── */
+.eyebrow {
+  display:flex; align-items:center; gap:9px; margin-bottom:14px;
+  animation:fade-up .55s .05s var(--ease) both;
+}
+.ey-bar {
+  width:24px; height:3px; flex-shrink:0;
+  background:var(--a); transform:skewX(-18deg);
+  box-shadow:3px 2px 0 var(--a2);
+  transition:background .6s, box-shadow .6s;
+}
+.ey-num {
+  font-size:9px; font-weight:950; letter-spacing:.24em; text-transform:uppercase;
+  color:var(--a); transition:color .6s;
+}
+.ey-sep { color:rgba(255,255,255,.18); font-size:9px; }
+.ey-txt {
+  font-size:9px; font-weight:700; letter-spacing:.18em; text-transform:uppercase;
+  color:var(--muted);
+}
+
+/* ── Big title ── */
+.title {
+  margin-bottom:14px; line-height:.85;
+  animation:fade-up .65s .12s var(--ease) both;
+}
+.t1 {
+  display:block; overflow:hidden;
+  font-family:Impact,"Arial Black",Haettenschweiler,sans-serif;
+  font-size:clamp(50px,5.4vw,86px); font-weight:900;
+  letter-spacing:-.04em; text-transform:uppercase;
+  color:var(--paper); text-shadow:4px 4px 0 rgba(0,0,0,.8);
+}
+.t2 {
+  display:block; overflow:hidden;
+  font-family:Impact,"Arial Black",Haettenschweiler,sans-serif;
+  font-size:clamp(50px,5.4vw,86px); font-weight:900;
+  letter-spacing:-.04em; text-transform:uppercase;
+  color:var(--a);
+  -webkit-text-stroke:.5px currentColor;
+  text-shadow:3px 3px 0 var(--a2), 7px 7px 0 rgba(0,0,0,.7),
+              0 0 60px rgba(var(--ar),.35);
+  transition:color .6s, text-shadow .6s;
+  position:relative;
+}
+/* glitch on t2 */
+.t2::before,.t2::after {
+  content:attr(data-t); position:absolute; inset:0;
+  font-family:inherit; font-size:inherit; font-weight:inherit;
+  line-height:inherit; letter-spacing:inherit; text-transform:inherit;
+}
+.t2::before { color:var(--a);  clip-path:polygon(0 20%,100% 20%,100% 48%,0 48%); transform:translateX(-3px); animation:ga 7s 2s infinite; opacity:.5; }
+.t2::after  { color:var(--a2); clip-path:polygon(0 55%,100% 55%,100% 80%,0 80%); transform:translateX( 3px); animation:gb 7s 2.5s infinite; opacity:.4; }
+
+/* ── Stat pills ── */
+.stats {
+  display:flex; gap:6px; flex-wrap:wrap; margin-bottom:16px;
+  animation:fade-up .6s .2s var(--ease) both;
+}
+.stat {
+  display:inline-flex; align-items:center; gap:5px;
+  padding:5px 10px; border-radius:999px;
+  border:1px solid rgba(255,255,255,.1); background:rgba(255,255,255,.04);
+  font-size:8px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:#7a7488;
+}
+.stat b { color:var(--a); font-size:10px; font-weight:950; transition:color .6s; }
+
+/* ── Description ── */
+.desc {
+  font-size:13px; color:#b2acbf; line-height:1.72; letter-spacing:.003em;
+  margin-bottom:18px; max-width:450px;
+  animation:fade-up .6s .28s var(--ease) both;
+}
+.desc strong { color:var(--paper); font-weight:800; }
+
+/* ── Picker label ── */
+.pick-row {
+  display:flex; align-items:center; justify-content:space-between;
+  margin-bottom:7px;
+  font-size:8px; font-weight:900; letter-spacing:.18em; text-transform:uppercase;
+  animation:fade-up .6s .34s var(--ease) both;
+}
+.pick-label { color:#5e5870; }
+.pick-mode  { color:var(--a); transition:color .6s; }
+
+/* ── 2×2 extension picker ── */
+.picker {
+  display:grid; grid-template-columns:1fr 1fr; gap:7px;
+  animation:fade-up .6s .38s var(--ease) both;
+}
+.xcard {
+  position:relative; display:flex; align-items:center; gap:10px;
+  padding:11px 12px; border-radius:11px; cursor:pointer; overflow:hidden;
+  border:1.5px solid rgba(255,255,255,.08);
+  background:rgba(20,16,28,.65); backdrop-filter:blur(14px);
+  color:#8a8396; font:inherit; text-align:left;
+  transition:background .2s var(--ease), border-color .2s var(--ease),
+             color .2s var(--ease), transform .2s var(--ease),
+             box-shadow .2s var(--ease);
+  -webkit-tap-highlight-color:transparent;
+}
+.xcard::before {
+  content:""; position:absolute; inset:0;
+  background:linear-gradient(130deg,rgba(255,255,255,.05) 0%,transparent 55%);
+  pointer-events:none;
+}
+.xcard:hover { color:var(--paper); background:rgba(255,255,255,.07); transform:translateY(-2px); border-color:rgba(255,255,255,.18); }
+.xcard[aria-pressed=true] {
+  color:var(--ink); background:var(--a);
+  border-color:var(--paper);
+  box-shadow:3px 3px 0 var(--a2), 0 8px 28px rgba(var(--ar),.28);
+  transform:translateY(-1px);
+}
+.xcard[aria-pressed=true]::before { background:linear-gradient(130deg,rgba(255,255,255,.2),transparent 55%); }
+.xcard:active { transform:translateY(1px) !important; }
+
+.xcard-icon {
+  width:33px; height:33px; display:grid; place-items:center; flex-shrink:0;
+  border:1.5px solid currentColor; border-radius:7px;
+  transition:border-color .2s;
+}
+.xcard-icon svg { width:16px; height:16px; }
+.xcard-body { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.xcard-ext  { font-size:14.5px; font-weight:950; letter-spacing:-.02em; }
+.xcard-sub  { font-size:7.5px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; opacity:.7; white-space:nowrap; }
+
+/* result tag top-right of active card */
+.xcard-tag {
+  position:absolute; top:7px; right:8px;
+  font-size:6.5px; font-weight:900; letter-spacing:.1em; text-transform:uppercase;
+  padding:2px 6px; border-radius:999px;
+  background:rgba(9,8,13,.22); color:rgba(9,8,13,.65);
+  opacity:0; transition:opacity .2s;
+}
+.xcard[aria-pressed=true] .xcard-tag { opacity:1; }
+
+/* ── File readout card ── */
+.readout {
+  display:flex; align-items:center; gap:9px; margin-top:9px;
+  padding:11px 12px; border-radius:11px;
+  border:1.5px solid var(--line); background:rgba(13,11,19,.85);
+  backdrop-filter:blur(16px);
+  box-shadow:inset 0 1px rgba(255,255,255,.04), 0 4px 24px rgba(0,0,0,.35);
+  animation:fade-up .6s .44s var(--ease) both;
+}
+.readout.flash { animation:r-flash .4s var(--ease) !important; }
+.r-icon {
+  width:29px; height:33px; display:grid; place-items:center; flex-shrink:0;
+  color:var(--a); background:rgba(var(--ar),.08);
+  border:1px solid rgba(var(--ar),.28); border-radius:5px 5px 7px 7px;
+  transition:color .6s, background .6s, border-color .6s;
+}
+.r-icon svg { width:14px; height:14px; }
+.r-body { flex:1; min-width:0; }
+.r-over { font-size:7.5px; font-weight:900; letter-spacing:.17em; text-transform:uppercase; color:#5a5468; }
+.r-name { margin-top:3px; font-size:12px; font-weight:850; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.r-ext  { color:var(--a); transition:color .6s; }
+.r-status {
+  display:flex; align-items:center; gap:5px; padding:5px 8px;
+  border:1px solid rgba(var(--ar),.22); border-radius:999px;
+  color:var(--a); background:rgba(var(--ar),.06);
+  font-size:7.5px; font-weight:900; letter-spacing:.12em; text-transform:uppercase;
+  white-space:nowrap; flex-shrink:0;
+  transition:color .6s, border-color .6s, background .6s;
+}
+.r-status::before {
+  content:""; width:5px; height:5px; border-radius:50%;
+  background:var(--a); box-shadow:0 0 7px var(--a);
+  transition:background .6s, box-shadow .6s;
+}
+
+/* ── What happens panel ── */
+.what {
+  margin-top:9px; padding:12px 13px; border-radius:11px;
+  border:1.5px solid var(--line); background:rgba(13,11,19,.8);
+  backdrop-filter:blur(14px);
+  animation:fade-up .6s .48s var(--ease) both;
+}
+.what-lbl { font-size:7.5px; font-weight:900; letter-spacing:.18em; text-transform:uppercase; color:#4e4860; margin-bottom:8px; }
+.what-row { display:flex; align-items:flex-start; gap:9px; }
+.what-ico {
+  width:24px; height:24px; display:grid; place-items:center; flex-shrink:0;
+  font-size:14px; border-radius:7px;
+  background:rgba(var(--ar),.1); transition:background .6s;
+}
+.what-txt { font-size:11.5px; color:#aba5b8; line-height:1.65; }
+.what-txt strong { color:var(--paper); font-weight:800; }
+.what-txt code {
+  font-family:"SF Mono",Consolas,"Fira Code",monospace; font-size:10.5px;
+  color:var(--a); background:rgba(var(--ar),.1); padding:1px 5px; border-radius:4px;
+  transition:color .6s, background .6s;
+}
+.what-txt em { color:#8a8498; font-style:normal; }
+
+/* ── Download button ── */
+.dl {
+  position:relative; display:flex; align-items:center; justify-content:space-between; gap:12px;
+  margin-top:11px; padding:15px 17px;
+  border:2px solid var(--paper); border-radius:11px;
+  color:var(--ink); background:var(--a);
+  box-shadow:5px 5px 0 var(--a2), 7px 7px 0 rgba(0,0,0,.7);
+  cursor:pointer; font:inherit; overflow:hidden;
+  transition:transform .2s var(--ease), box-shadow .2s var(--ease),
+             background .6s var(--ease), filter .2s var(--ease);
+  animation:fade-up .6s .54s var(--ease) both;
+  -webkit-tap-highlight-color:transparent;
+}
+.dl::before {
+  content:""; position:absolute; top:0; left:-100%; width:60%; height:100%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.24),transparent);
+  pointer-events:none;
+}
+.dl:hover { transform:translate(-2px,-3px) rotate(-.3deg); box-shadow:8px 8px 0 var(--a2), 10px 10px 0 rgba(0,0,0,.7); filter:saturate(1.1); }
+.dl:hover::before { left:140%; transition:left .5s ease; }
+.dl:active { transform:translate(3px,3px) !important; box-shadow:1px 1px 0 var(--a2) !important; }
+.dl.loading { opacity:.7; cursor:wait; pointer-events:none; }
+.dl.boom { animation:dl-boom .35s var(--ease) !important; }
+
+.dl-l { display:flex; align-items:center; gap:10px; pointer-events:none; }
+.dl-l svg { width:18px; height:18px; }
+.dl-spin { display:none; width:16px; height:16px; border:2px solid rgba(9,8,13,.25); border-top-color:var(--ink); border-radius:50%; animation:spin .6s linear infinite; }
+.dl.loading .dl-spin { display:block; }
+.dl.loading .dl-dl-ico { display:none; }
+.dl-txt { font-size:13px; font-weight:1000; letter-spacing:.05em; text-transform:uppercase; }
+.dl-fmt { font-size:8.5px; font-weight:950; letter-spacing:.12em; text-transform:uppercase; color:rgba(9,8,13,.58); pointer-events:none; }
+.dl-arr { width:27px; height:27px; display:grid; place-items:center; border:1px solid rgba(9,8,13,.22); border-radius:50%; pointer-events:none; transition:transform .25s var(--ease); }
+.dl:hover .dl-arr { transform:translateX(4px) rotate(-12deg); }
+.dl-arr svg { width:12px; height:12px; }
+
+/* progress bar */
+.prog { width:100%; height:3px; border-radius:2px; background:rgba(255,255,255,.07); overflow:hidden; opacity:0; transition:opacity .2s; margin-top:4px; }
+.prog.on { opacity:1; }
+.prog-bar { height:100%; width:0%; background:var(--a); border-radius:2px; box-shadow:0 0 8px var(--a); transition:width .1s linear, background .6s; }
+
+/* ── Footer hint ── */
+.hint-row {
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  margin-top:10px; color:#6a6475; font-size:9px; line-height:1.5;
+  animation:fade-up .6s .6s var(--ease) both;
+}
+.hint-row strong { color:#c0bace; }
+.copy-btn {
+  flex-shrink:0; display:inline-flex; align-items:center; gap:5px;
+  padding:5px 8px; border-radius:7px;
+  border:1px solid rgba(255,255,255,.1); background:rgba(255,255,255,.03);
+  color:#b8b2c4; cursor:pointer; font:inherit;
+  font-size:7.5px; font-weight:850; letter-spacing:.1em; text-transform:uppercase;
+  transition:.2s var(--ease);
+}
+.copy-btn:hover { color:var(--a); border-color:rgba(var(--ar),.38); background:rgba(var(--ar),.06); }
+.copy-btn svg { width:11px; height:11px; }
+
+.note {
+  display:flex; align-items:center; gap:7px; margin-top:10px;
+  color:#5e5870; font-size:9px; line-height:1.5;
+  animation:fade-up .6s .64s var(--ease) both;
+}
+.note-spark { color:var(--a2); font-size:15px; transition:color .6s; }
+.note strong { color:#c8c2d4; }
+
+/* ── Bottom chrome ── */
+.caption {
+  position:absolute; z-index:20; bottom:22px; left:34px;
+  display:flex; align-items:center; gap:7px;
+  color:rgba(220,215,230,.35); font-size:7.5px; font-weight:800; letter-spacing:.18em; text-transform:uppercase;
+}
+.caption::before { content:""; width:18px; height:2px; background:var(--a2); box-shadow:3px 2px 0 var(--a); transform:skewX(-24deg); }
+.issue {
+  position:absolute; z-index:20; right:36px; bottom:20px;
+  color:rgba(240,234,224,.26); font-family:Impact,sans-serif; font-size:16px; letter-spacing:.1em; transform:rotate(-5deg);
+  transition:color .6s;
+}
+
+/* ══════════════════════════════════════
+   OVERLAYS
+══════════════════════════════════════ */
+.explode {
+  position:fixed; inset:0; z-index:500; pointer-events:none;
+  display:flex; align-items:center; justify-content:center; opacity:0;
+}
+.explode.fire { animation:explode .58s var(--ease) forwards; }
+.explode-word {
+  font-family:Impact,"Arial Black",sans-serif; font-weight:900;
+  font-size:clamp(80px,16vw,200px); letter-spacing:-.06em; text-transform:uppercase;
+  -webkit-text-stroke:3px var(--ink);
+  text-shadow:6px 6px 0 var(--a2), 10px 10px 0 rgba(0,0,0,.7), 0 0 80px currentColor;
+  transform:rotate(-8deg) scale(.3);
+}
+
+.halftone {
+  position:fixed; inset:0; z-index:480; pointer-events:none; opacity:0;
+  background-image:radial-gradient(circle, rgba(var(--ar),.8) 1px, transparent 1px);
+  background-size:14px 14px;
+}
+.halftone.fire { animation:ht-pop .44s var(--ease) forwards; }
+
+.toast {
+  position:fixed; z-index:600; left:50%; bottom:22px;
+  transform:translate(-50%,20px); opacity:0; pointer-events:none;
+  padding:10px 18px; border-radius:10px;
+  border:1.5px solid rgba(var(--ar),.4);
+  background:rgba(14,11,21,.97); backdrop-filter:blur(18px);
+  color:var(--paper); font-size:11px; font-weight:800; letter-spacing:.04em;
+  box-shadow:0 14px 44px rgba(0,0,0,.6), 3px 3px 0 var(--a2);
+  transition:.28s var(--ease); white-space:nowrap;
+}
+.toast.show { opacity:1; transform:translate(-50%,0); }
+.toast.ok  { border-color:rgba(var(--ar),.58); }
+.toast.err { border-color:rgba(255,60,95,.5); box-shadow:0 14px 44px rgba(0,0,0,.6), 3px 3px 0 #ff3c5f; }
+
+button:focus-visible { outline:2.5px solid var(--paper); outline-offset:3px; }
+
+/* ══════════════════════════════════════
+   KEYFRAMES
+══════════════════════════════════════ */
+@keyframes drop-in     { from{opacity:0;transform:translateY(-11px)} to{opacity:1;transform:none} }
+@keyframes fade-up     { from{opacity:0;transform:translateY(13px)}  to{opacity:1;transform:none} }
+@keyframes pulse       { 0%,100%{opacity:1} 50%{opacity:.3} }
+@keyframes glow-breathe { 0%,100%{opacity:.85;transform:translate(-50%,-50%) scale(1)} 50%{opacity:1;transform:translate(-50%,-50%) scale(1.1)} }
+@keyframes ring-expand  { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.3;transform:scale(1.08)} }
+@keyframes speed-shift  { 0%{background-position:0 0,0 0} 100%{background-position:400px 0,500px 0} }
+@keyframes scanlines    { 0%{background-position:0 0} 100%{background-position:0 24px} }
+@keyframes burst-bounce { 0%,100%{transform:rotate(10deg) scale(1)} 50%{transform:rotate(14deg) scale(1.14)} }
+@keyframes bubble-float { 0%,100%{transform:rotate(-6deg) translateY(0)} 50%{transform:rotate(-3deg) translateY(-6px)} }
+@keyframes ga {
+  0%,90%,100%{transform:translateX(0);clip-path:polygon(0 20%,100% 20%,100% 50%,0 50%);opacity:0}
+  92%{transform:translateX(-4px);clip-path:polygon(0 20%,100% 20%,100% 50%,0 50%);opacity:.65}
+  94%{transform:translateX( 4px);clip-path:polygon(0 28%,100% 28%,100% 46%,0 46%);opacity:.5}
+  96%{transform:translateX(-2px);clip-path:polygon(0 20%,100% 20%,100% 50%,0 50%);opacity:.6}
+}
+@keyframes gb {
+  0%,88%,100%{transform:translateX(0);clip-path:polygon(0 55%,100% 55%,100% 80%,0 80%);opacity:0}
+  90%{transform:translateX( 5px);clip-path:polygon(0 55%,100% 55%,100% 80%,0 80%);opacity:.55}
+  93%{transform:translateX(-3px);clip-path:polygon(0 60%,100% 60%,100% 75%,0 75%);opacity:.4}
+  95%{transform:translateX( 2px);clip-path:polygon(0 55%,100% 55%,100% 80%,0 80%);opacity:.5}
+}
+@keyframes r-flash { 0%{transform:scale(1)} 30%{transform:scale(1.013);border-color:rgba(var(--ar),.5)} 100%{transform:scale(1)} }
+@keyframes dl-boom { 0%{transform:translate(-2px,-3px) scale(1)} 30%{transform:scale(1.04) translate(-3px,-4px);filter:brightness(1.2)} 100%{transform:translate(-2px,-3px) scale(1)} }
+@keyframes explode  { 0%{opacity:0} 18%{opacity:1} 56%{opacity:1} 100%{opacity:0} }
+@keyframes ht-pop   { 0%{opacity:0} 20%{opacity:.14} 100%{opacity:0} }
+@keyframes spin     { to{transform:rotate(360deg)} }
+@keyframes shake    { 0%,100%{transform:none} 20%{transform:translateX(-4px) rotate(-.4deg)} 40%{transform:translateX(4px) rotate(.4deg)} 60%{transform:translateX(-3px)} 80%{transform:translateX(3px)} }
+
+/* ══════════════════════════════════════
+   RESPONSIVE
+══════════════════════════════════════ */
+@media (max-width:1080px) {
+  .hero { grid-template-columns:46% 54%; }
+  .panel { padding-right:clamp(16px,3vw,44px); }
+  .t1,.t2 { font-size:clamp(46px,5.2vw,76px); }
+}
+@media (max-width:780px) {
+  .hero { grid-template-columns:1fr; grid-template-rows:min(46svh,340px) 1fr; overflow-y:auto; }
+  .stage::after { content:""; position:absolute; inset:0; z-index:9; pointer-events:none; background:linear-gradient(180deg,transparent 50%,var(--bg) 100%); }
+  .hero::before { display:none; }
+  .burst-b,.bubble { display:none; }
+  .burst-a { right:5%; top:10%; }
+  .stamp { left:50%; transform:translateX(-50%) rotate(-7deg); bottom:8%; }
+  .rings .ring:nth-child(n+3) { display:none; }
+  .panel { justify-content:flex-start; padding:16px 20px 32px; }
+  .t1,.t2 { font-size:clamp(44px,11vw,68px); }
+  .desc { font-size:12px; margin-bottom:14px; }
+  .caption,.issue { display:none; }
+}
+@media (max-width:420px) {
+  .t1,.t2 { font-size:42px; }
+  .picker { grid-template-columns:1fr 1fr; }
+}
+@media (prefers-reduced-motion:reduce) {
+  *,*::before,*::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
+}
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <header>
-      <div class="brand"><span class="mark">↗</span> Extension Shift</div>
-      <div class="top-tag">An offline file experiment</div>
-    </header>
-    <main>
-      <section class="hero">
-        <div class="eyebrow">One download · Two browser views</div>
-        <h1>Change the extension.<br /><span>Change the view.</span></h1>
-        <p class="lead">This experiment uses one carefully structured file. Your browser interprets the same bytes differently depending on whether the filename ends in <code>.html</code> or <code>.svg</code>. No internet connection or extra application is needed after download.</p>
-      </section>
 
-      <section class="demo" aria-label="Download and instructions">
-        <article class="card">
-          <h2>Get the sample file</h2>
-          <p>Download the single dual-format file. Keep a copy before renaming it.</p>
-          <div class="filebox">
-            <div class="fileicon">▤</div>
-            <div><div class="filename">mystery.html</div><div class="filesub">One file · Works offline in a modern browser</div></div>
-          </div>
-          <a class="button" href="mystery.html" download="mystery.html">↓ &nbsp; Download sample</a>
-          <div class="notice"><span>!</span><div><strong>Use a browser to open both versions.</strong> Other apps may handle local HTML or SVG files differently.</div></div>
-        </article>
+<!-- overlays / chrome -->
+<div class="c-border" aria-hidden="true"></div>
+<div class="halftone" id="ht" aria-hidden="true"></div>
+<div class="explode" id="ex" aria-hidden="true"><span class="explode-word" id="exw"></span></div>
+<div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
-        <article class="card">
-          <h2>Reveal the second view</h2>
-          <p>After downloading, rename the same file. Do not edit its contents.</p>
-          <div class="steps">
-            <div class="step"><span class="num">1</span><span>Open <code>mystery.html</code> in Chrome, Firefox, or another modern browser. You should see the HTML view.</span></div>
-            <div class="step"><span class="num">2</span><span>Rename the file to <code>mystery.svg</code>. Confirm the file manager's extension-change prompt.</span></div>
-            <div class="step"><span class="num">3</span><span>Open <code>mystery.svg</code> in the same browser. You should see the SVG view.</span></div>
-            <div class="step"><span class="num">4</span><span>Rename it back to <code>mystery.html</code> to see the first view again.</span></div>
-          </div>
-        </article>
-      </section>
-      <div class="bottom"><span>EXTENSION SHIFT / PROOF OF CONCEPT</span><span>Same bytes. Different document parser. Offline by design.</span></div>
-    </main>
-  </div>
+<div class="shell">
+  <!-- ── TOPBAR ── -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" id="brandMark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M6 3.8h8l4 4V20H6V3.8Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M14 4v5h5M9 13l-2 2 2 2m6-4 2 2-2 2m-2-5-2 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="brand-label">
+        <div class="brand-name">Extension Shift</div>
+        <span class="brand-sub">A format experiment</span>
+      </div>
+    </div>
+    <div class="pill"><span class="pill-dot" id="pilldot"></span>Offline · No install · Issue 001</div>
+  </header>
+
+  <!-- ── HERO ── -->
+  <main class="hero">
+
+    <!-- LEFT: stage -->
+    <div class="stage" id="stage">
+      <div class="stage-glow" id="sglow"></div>
+      <div class="rings" aria-hidden="true">
+        <div class="ring"></div><div class="ring"></div>
+        <div class="ring"></div><div class="ring"></div>
+      </div>
+      <div class="speed-lines" aria-hidden="true"></div>
+      <canvas id="pcanvas" aria-hidden="true"></canvas>
+      <div id="threeroot"></div>
+      <img class="fart" id="fart" src="./SHIFT-001.png" alt="" />
+      <div class="bubble" id="bubble">Same bytes!</div>
+      <div class="burst burst-a" id="bA">ZAP!</div>
+      <div class="burst burst-b" id="bB">POW!</div>
+      <div class="stamp" id="stamp">ONE FILE · NO INSTALLER</div>
+    </div>
+
+    <!-- RIGHT: panel -->
+    <section class="panel" aria-labelledby="htitle">
+
+      <div class="eyebrow">
+        <span class="ey-bar"></span>
+        <span class="ey-num" id="eyNum">01</span>
+        <span class="ey-sep">/</span>
+        <span class="ey-txt">The polyglot experiment · Issue 001</span>
+      </div>
+
+      <div class="title">
+        <span class="t1" id="htitle">One file.</span>
+        <span class="t2" id="t2" data-t="Four identities.">Four identities.</span>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><b>2.4 MB</b> single file</div>
+        <div class="stat"><b>4</b> valid readings</div>
+        <div class="stat"><b>0</b> installers</div>
+        <div class="stat"><b>1</b> download</div>
+      </div>
+
+      <p class="desc" id="desc">The same 2.4 MB of bytes, four different names. Each extension tells a different app a different story — pick one below and see exactly what happens.</p>
+
+      <div class="pick-row">
+        <span class="pick-label">Pick an identity</span>
+        <span class="pick-mode" id="pickMode">01 · PNG</span>
+      </div>
+
+      <div class="picker" role="group" aria-label="Choose file extension" id="picker">
+        <!-- JS-generated -->
+      </div>
+
+      <!-- readout -->
+      <div class="readout" id="readout" aria-live="polite">
+        <span class="r-icon" id="rico">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M6 3.5h8l4 4V20H6V3.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 4v4h4" stroke="currentColor" stroke-width="1.8"/><path d="M9 13h6m-6 3h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </span>
+        <span class="r-body">
+          <span class="r-over">The same file · 2.4 MB</span>
+          <div class="r-name">SHIFT-001<span class="r-ext" id="rext">.png</span></div>
+        </span>
+        <span class="r-status" id="rstat">Ready</span>
+      </div>
+
+      <!-- what happens -->
+      <div class="what" id="what">
+        <div class="what-lbl">What happens when you open it</div>
+        <div class="what-row">
+          <div class="what-ico" id="wico">🖼</div>
+          <div class="what-txt" id="wtxt">Select an extension above.</div>
+        </div>
+      </div>
+
+      <!-- download -->
+      <button class="dl" id="dlbtn" type="button">
+        <span class="dl-l">
+          <svg class="dl-dl-ico" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M4.5 17.5v2A1.5 1.5 0 0 0 6 21h12a1.5 1.5 0 0 0 1.5-1.5v-2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span class="dl-spin" aria-hidden="true"></span>
+          <span class="dl-txt">Download the file</span>
+        </span>
+        <span class="dl-fmt" id="dlfmt">As .PNG</span>
+        <span class="dl-arr"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12h13m-5-5 5 5-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </button>
+      <div class="prog" id="prog"><div class="prog-bar" id="pbar"></div></div>
+
+      <!-- hint -->
+      <div class="hint-row">
+        <span id="hint">After downloading, rename <strong>.png → .zip</strong> to find the hidden archive.</span>
+        <button class="copy-btn" id="copybtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none"><rect x="8" y="8" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" stroke="currentColor" stroke-width="1.7"/></svg>
+          Copy tip
+        </button>
+      </div>
+      <div class="note">
+        <span class="note-spark" id="nspark">✦</span>
+        <span><strong>Same bytes. Different readers.</strong> No network, no macros, no installer needed.</span>
+      </div>
+
+    </section>
+  </main>
+
+  <div class="caption">A format experiment for the curious</div>
+  <div class="issue" id="issue">VOL. 01 — 2026</div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     MAIN SCRIPT
+════════════════════════════════════════ -->
+<script>
+(() => {
+'use strict';
+
+/* ── Extension data ───────────────────────────────────── */
+const EXTS = [
+  {
+    id:'png', ext:'png', num:'01', mode:'PNG · IMAGE',
+    mimeType:'image/png',
+    status:'✓ Opens perfectly',
+    result:'Works ✓',
+    desc:'A genuine PNG image — open in any viewer.',
+    sub:'Comic cover',
+    burst:'ZAP!', burstB:'POW!',
+    bubbles:['Genuine PNG!','Real image!','Look at me!'],
+    a:'#d3ff00', a2:'#a64cff', ar:'211,255,0',
+    wico:'🖼',
+    wtxt:`<strong>Opens as the comic cover image.</strong> Every image viewer — Chrome, macOS Preview, Windows Photos, GIMP, feh — renders the artwork correctly. This is a <strong>real, valid PNG</strong>. The PNG decoder reads from the start and stops at the <code>IEND</code> chunk, completely ignoring the ZIP archive that sits after it.`,
+    hint:`After downloading, rename <strong>.png → .zip</strong> to find the secret archive hidden after the PNG end-marker.`,
+    icon:`<svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/><circle cx="8.5" cy="9.2" r="1.8" fill="currentColor"/><path d="m4 17 5-5 3 3 3-2.5 5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  },
+  {
+    id:'zip', ext:'zip', num:'02', mode:'ZIP · ARCHIVE',
+    mimeType:'application/zip',
+    status:'✓ Opens perfectly',
+    result:'Works ✓',
+    desc:'A genuine ZIP archive — reveals two hidden files.',
+    sub:'Secret archive',
+    burst:'POW!', burstB:'BAM!',
+    bubbles:['Secret inside!','Unzip me!','Two files!'],
+    a:'#a64cff', a2:'#d3ff00', ar:'166,76,255',
+    wico:'📦',
+    wtxt:`<strong>Opens as a ZIP archive with two hidden files inside.</strong> Any archive tool — macOS Archive Utility, Windows Explorer, 7-Zip, <code>unzip</code> on Linux — will find: <code>002-the-second-identity.png</code> (the second comic page) and <code>DOSSIER.txt</code> (the field dossier). ZIP readers scan from the <em>end</em> of the file for the end-of-central-directory record, so they find the archive immediately. <em>Linux tip: right-click → Open With → Archive Manager if the file manager tries to use an image viewer.</em>`,
+    hint:`On Linux, use <strong>Open With → Archive Manager</strong> if your file manager misidentifies it as an image — the archive is fully valid.`,
+    icon:`<svg viewBox="0 0 24 24" fill="none"><path d="M5 3.5h9l5 5V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 4v5h5M11 10v2h2v2h-2v2h2v2h-2v1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  },
+  {
+    id:'jpg', ext:'jpg', num:'03', mode:'JPG · IMAGE',
+    mimeType:'image/jpeg',
+    status:'⚠ Works in most viewers',
+    result:'Mostly works',
+    desc:'PNG bytes in a JPEG costume — usually renders fine.',
+    sub:'Fake JPEG',
+    burst:'SNAP!', burstB:'NICE!',
+    bubbles:['Not a JPEG!','Fooled you!','Look closer!'],
+    a:'#ff8c00', a2:'#a64cff', ar:'255,140,0',
+    wico:'🎭',
+    wtxt:`<strong>Most image apps show the artwork. Strict validators catch the lie.</strong> A real JPEG starts with bytes <code>FF D8 FF</code> — this file starts with <code>89 50 4E 47</code> (PNG). Most image viewers (macOS Preview, Windows Photos, Chrome) are lenient and fall back to PNG decoding, so you see the comic cover. Run <code>exiftool SHIFT-001.jpg</code> in a terminal and you'll see: <em>"File format error — not a valid JPEG"</em> alongside the correct image metadata. The bytes haven't changed at all.`,
+    hint:`Open it in any image viewer — most show it fine. Try <code>exiftool SHIFT-001.jpg</code> in a terminal to see it detect the lie.`,
+    icon:`<svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M9 15c0 1.5 1 2 2 2s2-.5 2-2V9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="16.5" cy="9.5" r="1.3" fill="currentColor"/></svg>`,
+  },
+  {
+    id:'txt', ext:'txt', num:'04', mode:'TXT · TEXT',
+    mimeType:'text/plain',
+    status:'📄 Readable binary noise',
+    result:'Binary noise',
+    desc:'Binary noise — but the ZIP filenames show at the end.',
+    sub:'Raw binary',
+    burst:'HMM!', burstB:'RAW!',
+    bubbles:['Binary!','Read me!','Scroll down!'],
+    a:'#00e5ff', a2:'#a64cff', ar:'0,229,255',
+    wico:'🔍',
+    wtxt:`<strong>Opens in any text editor — mostly garble, but with a readable secret at the end.</strong> The first visible characters are <code>‰PNG</code> (the PNG signature), followed by binary data. <strong>Scroll to the very bottom</strong> of the file in VS Code, Notepad, or any editor: the ZIP's internal directory is stored as plain ASCII, so you can read <code>002-the-second-identity.png</code> and <code>DOSSIER.txt</code> as clear text without any tools. The archive's structure is hiding in plain sight.`,
+    hint:`Open in any text editor and <strong>scroll to the very end</strong> — the hidden file names appear as plain readable text in the ZIP directory.`,
+    icon:`<svg viewBox="0 0 24 24" fill="none"><path d="M5 3.5h9l5 5V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 4v5h5" stroke="currentColor" stroke-width="1.8"/><path d="M8 13h8m-8 3h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`,
+  },
+];
+
+/* ── DOM refs ─────────────────────────────────────────── */
+const $ = id => document.getElementById(id);
+const picker   = $('picker');
+const readout  = $('readout');
+const rext     = $('rext');
+const rico     = $('rico');
+const rstat    = $('rstat');
+const pickMode = $('pickMode');
+const desc     = $('desc');
+const wico     = $('wico');
+const wtxt     = $('wtxt');
+const hint     = $('hint');
+const dlbtn    = $('dlbtn');
+const dlfmt    = $('dlfmt');
+const prog     = $('prog');
+const pbar     = $('pbar');
+const copybtn  = $('copybtn');
+const toast    = $('toast');
+const ht       = $('ht');
+const ex       = $('ex');
+const exw      = $('exw');
+const bA       = $('bA');
+const bB       = $('bB');
+const bubble   = $('bubble');
+const root     = document.documentElement;
+
+let cur = EXTS[0];
+let busy = false;
+let cachedBlob = null;
+let toastT;
+
+/* ── Build picker ─────────────────────────────────────── */
+EXTS.forEach((d, i) => {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'xcard';
+  btn.setAttribute('aria-pressed', i === 0 ? 'true' : 'false');
+  btn.dataset.id = d.id;
+  btn.innerHTML = `
+    <span class="xcard-icon">${d.icon}</span>
+    <span class="xcard-body">
+      <span class="xcard-ext">.${d.ext.toUpperCase()}</span>
+      <span class="xcard-sub">${d.sub}</span>
+    </span>
+    <span class="xcard-tag">${d.result}</span>`;
+  btn.addEventListener('click', () => choose(d));
+  picker.appendChild(btn);
+});
+
+/* ── choose ───────────────────────────────────────────── */
+function choose(d) {
+  if (d.id === cur.id) return;
+  cur = d;
+
+  picker.querySelectorAll('.xcard').forEach(b =>
+    b.setAttribute('aria-pressed', b.dataset.id === d.id ? 'true' : 'false')
+  );
+
+  /* update CSS tokens — drives ALL colour transitions globally */
+  root.style.setProperty('--a',  d.a);
+  root.style.setProperty('--a2', d.a2);
+  root.style.setProperty('--ar', d.ar);
+
+  /* update text */
+  pickMode.textContent = d.num + ' · ' + d.mode;
+  rext.textContent     = '.' + d.ext;
+  rstat.textContent    = d.status;
+  dlfmt.textContent    = 'As .' + d.ext.toUpperCase();
+  desc.textContent     = d.desc;
+  wico.textContent     = d.wico;
+  wtxt.innerHTML       = d.wtxt;
+  hint.innerHTML       = d.hint;
+  bA.textContent       = d.burst;
+  bB.textContent       = d.burstB;
+  bubble.textContent   = d.bubbles[Math.floor(Math.random() * d.bubbles.length)];
+
+  /* flash readout */
+  readout.classList.remove('flash');
+  void readout.offsetWidth;
+  readout.classList.add('flash');
+  readout.addEventListener('animationend', () => readout.classList.remove('flash'), { once:true });
+
+  fireHt();
+}
+
+/* ── Helpers ──────────────────────────────────────────── */
+function fireHt() {
+  ht.classList.remove('fire'); void ht.offsetWidth; ht.classList.add('fire');
+}
+function fireEx(word) {
+  exw.textContent = word; exw.style.color = cur.a;
+  ex.classList.remove('fire'); void ex.offsetWidth; ex.classList.add('fire');
+}
+function shake(el) {
+  el.style.animation = 'none'; void el.offsetWidth;
+  el.style.animation = 'shake .4s var(--ease)';
+  el.addEventListener('animationend', () => { el.style.animation=''; }, { once:true });
+}
+function showToast(msg, type) {
+  toast.textContent = msg;
+  toast.className = 'toast show' + (type ? ' '+type : '');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => toast.classList.remove('show'), 2800);
+}
+function runProg(ms) {
+  prog.classList.add('on'); pbar.style.width = '0%';
+  const t0 = performance.now();
+  (function s(now) {
+    const p = Math.min((now-t0)/ms, 1);
+    pbar.style.width = (p*100)+'%';
+    if (p<1) requestAnimationFrame(s);
+    else setTimeout(() => { prog.classList.remove('on'); pbar.style.width='0%'; }, 500);
+  })(t0);
+}
+
+/* ── Download ─────────────────────────────────────────── */
+function fireAnchor(href, name) {
+  const a = document.createElement('a');
+  a.href = href; a.download = name;
+  a.style.cssText = 'position:fixed;opacity:0;pointer-events:none;';
+  document.body.appendChild(a); a.click();
+  setTimeout(() => a.remove(), 500);
+}
+
+async function doDownload() {
+  if (busy) return;
+  busy = true;
+  const d = cur;
+  const fname = 'SHIFT-001.' + d.ext;
+  dlbtn.classList.add('loading');
+  runProg(950);
+  try {
+    if (location.protocol === 'file:') {
+      fireAnchor('./SHIFT-001.png', fname);
+    } else {
+      if (!cachedBlob) {
+        const r = await fetch('./SHIFT-001.png');
+        if (!r.ok) throw new Error('HTTP '+r.status);
+        cachedBlob = await r.blob();
+      }
+      const blob = new Blob([cachedBlob], { type:d.mimeType });
+      const url  = URL.createObjectURL(blob);
+      fireAnchor(url, fname);
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+    dlbtn.classList.add('boom');
+    shake(dlbtn);
+    fireEx(d.burst);
+    showToast('⬇  Saving as '+fname, 'ok');
+    setTimeout(() => dlbtn.classList.remove('boom'), 400);
+  } catch(e) {
+    console.error('[ExtShift]', e);
+    shake(document.querySelector('.shell'));
+    showToast('⚠  Could not download — is SHIFT-001.png in the same folder?', 'err');
+  } finally {
+    dlbtn.classList.remove('loading');
+    busy = false;
+  }
+}
+dlbtn.addEventListener('click', doDownload);
+
+/* ── Copy tip ─────────────────────────────────────────── */
+copybtn.addEventListener('click', async () => {
+  const tmp = document.createElement('div'); tmp.innerHTML = cur.hint;
+  const txt = tmp.textContent;
+  try { await navigator.clipboard.writeText(txt); }
+  catch { const ta=document.createElement('textarea'); ta.value=txt; ta.style.cssText='position:fixed;opacity:0;'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+  showToast('Tip copied.', 'ok');
+});
+
+/* ── Easter eggs ──────────────────────────────────────── */
+$('brandMark').addEventListener('click', () => { fireEx(['SHIFT!','NICE!','WOW!'][Math.floor(Math.random()*3)]); });
+$('stamp').addEventListener('click', () => { fireHt(); showToast('One file. No installer. Zero magic.', 'ok'); });
+bA.style.pointerEvents = 'all'; bA.addEventListener('click', () => { shake(bA); fireHt(); });
+document.addEventListener('keydown', e => {
+  if (e.key==='d' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    const t = document.activeElement?.tagName;
+    if (t!=='INPUT' && t!=='TEXTAREA') doDownload();
+  }
+});
+
+/* ── Particle canvas ──────────────────────────────────── */
+(function initParts() {
+  const cv = $('pcanvas'); if (!cv) return;
+  const cx = cv.getContext('2d');
+  let W, H;
+  function resize() { const p=cv.parentElement; W=cv.width=p.clientWidth; H=cv.height=p.clientHeight; }
+  resize();
+  window.addEventListener('resize', resize, {passive:true});
+  const P = Array.from({length:60}, () => ({
+    x: Math.random(), y: Math.random(),
+    r: Math.random()*1.6+.5,
+    vy: Math.random()*.00014+.00006,
+    vx: (Math.random()-.5)*.00006,
+    phase: Math.random()*Math.PI*2,
+    speed: Math.random()*.002+.001,
+    op: Math.random()*.45+.15,
+  }));
+  let raf;
+  function draw(ts) {
+    cx.clearRect(0,0,W,H);
+    const col = getComputedStyle(document.documentElement).getPropertyValue('--a').trim()||'#d3ff00';
+    P.forEach(p => {
+      p.phase += p.speed;
+      p.y = (p.y + p.vy) % 1;
+      p.x = ((p.x + p.vx) + 1) % 1;
+      const wobX = Math.sin(p.phase) * 10;
+      const wobY = Math.cos(p.phase * .7) * 6;
+      cx.beginPath();
+      cx.arc(p.x*W+wobX, p.y*H+wobY, p.r, 0, Math.PI*2);
+      cx.fillStyle = col;
+      cx.globalAlpha = p.op * (.5 + .5*Math.sin(p.phase));
+      cx.fill();
+    });
+    cx.globalAlpha = 1;
+    raf = requestAnimationFrame(draw);
+  }
+  if (!window.matchMedia('(prefers-reduced-motion:reduce)').matches) raf = requestAnimationFrame(draw);
+  window.addEventListener('beforeunload', () => cancelAnimationFrame(raf), {once:true});
+})();
+
+})();
+</script>
+
+<!-- ═══════════════════════════════════════
+     THREE.JS — floating 3D card
+════════════════════════════════════════ -->
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
+
+const root  = document.getElementById('threeroot');
+const fart  = document.getElementById('fart');
+const stage = document.getElementById('stage');
+if (!root || !stage || window.matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+
+const scene  = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(34, 1, .1, 100);
+camera.position.z = 9.5;
+
+const renderer = new THREE.WebGLRenderer({ alpha:true, antialias:true });
+renderer.setPixelRatio(Math.min(devicePixelRatio||1, 1.8));
+renderer.setClearColor(0, 0);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.domElement.setAttribute('aria-hidden','true');
+root.appendChild(renderer.domElement);
+
+/* card */
+const grp  = new THREE.Group();
+scene.add(grp);
+
+grp.add(new THREE.Mesh(
+  new THREE.BoxGeometry(4.4, 3.1, .11),
+  new THREE.MeshStandardMaterial({ color:0x14102a, metalness:.5, roughness:.28, emissive:0x280d44, emissiveIntensity:.32 })
+));
+
+/* texture */
+new THREE.TextureLoader().load('./SHIFT-001.png', tex => {
+  const src = tex.image;
+  const cc  = document.createElement('canvas');
+  cc.width  = Math.round(src.width*.82);
+  cc.height = src.height;
+  cc.getContext('2d').drawImage(src, 0, 0, cc.width, cc.height, 0, 0, cc.width, cc.height);
+  const t = new THREE.CanvasTexture(cc);
+  t.colorSpace = THREE.SRGBColorSpace;
+  const cover = new THREE.Mesh(
+    new THREE.PlaneGeometry(4.26, 2.98),
+    new THREE.MeshBasicMaterial({ map:t, side:THREE.DoubleSide })
+  );
+  cover.position.z = .065;
+  grp.add(cover);
+  fart.style.opacity = '.04';
+});
+
+/* edges */
+const edges = new THREE.LineSegments(
+  new THREE.EdgesGeometry(new THREE.BoxGeometry(4.42, 3.12, .12)),
+  new THREE.LineBasicMaterial({ color:0xd3ff00, transparent:true, opacity:.85 })
+);
+grp.add(edges);
+
+/* rings */
+function mkRing(r, tube, col, rx, ry, rz, pz) {
+  const m = new THREE.Mesh(
+    new THREE.TorusGeometry(r, tube, 8, 120),
+    new THREE.MeshBasicMaterial({ color:col, transparent:true, opacity:.85 })
+  );
+  m.rotation.set(rx,ry,rz); m.position.z = pz; grp.add(m); return m;
+}
+const rA = mkRing(2.8,  .021, 0xd3ff00,  1.1,  .18, -.12, -.36);
+const rB = mkRing(3.06, .016, 0xa64cff,  .9,  -.46,  .22, -.52);
+const rC = mkRing(3.36, .011, 0x00e5ff,  .5,   .68,  .3,  -.7);
+
+/* lights */
+scene.add(new THREE.AmbientLight(0xffffff, 1.1));
+const kL = new THREE.PointLight(0xd3ff00, 28, 18); kL.position.set(-3, 3, 5); scene.add(kL);
+const rL = new THREE.PointLight(0xa64cff, 22, 18); rL.position.set( 3,-2, 2); scene.add(rL);
+
+/* pointer */
+const ptr = { x:0, y:0, tx:0, ty:0 };
+stage.addEventListener('pointermove', e => {
+  const r = stage.getBoundingClientRect();
+  ptr.tx = ((e.clientX-r.left)/r.width  - .5)*2;
+  ptr.ty = ((e.clientY-r.top) /r.height - .5)*2;
+}, {passive:true});
+stage.addEventListener('pointerleave', () => { ptr.tx=0; ptr.ty=0; }, {passive:true});
+stage.addEventListener('click', () => { grp.rotation.y += .44; });
+
+/* resize */
+function resize() {
+  const r = root.getBoundingClientRect(), w=Math.max(1,r.width), h=Math.max(1,r.height);
+  renderer.setSize(w,h,false);
+  camera.aspect = w/h;
+  camera.position.z = w<520 ? 11 : 9.5;
+  camera.updateProjectionMatrix();
+}
+const obs = new ResizeObserver(resize); obs.observe(root); resize();
+
+/* animate */
+const clk = new THREE.Clock();
+(function animate() {
+  const t = clk.getElapsedTime();
+  ptr.x += (ptr.tx-ptr.x)*.034; ptr.y += (ptr.ty-ptr.y)*.034;
+  grp.rotation.y = -.18 + ptr.x*.16 + Math.sin(t*.4)*.034;
+  grp.rotation.x =  .06 - ptr.y*.1  + Math.sin(t*.56)*.022;
+  grp.position.y = Math.sin(t*.75)*.09;
+  rA.rotation.z += .0022; rB.rotation.z -= .0016;
+  rC.rotation.z += .001;  rC.rotation.y += .0007;
+  edges.material.opacity = .58 + Math.sin(t*1.4)*.26;
+  kL.intensity = 25 + Math.sin(t*2)*.5;
+  renderer.render(scene, camera);
+  requestAnimationFrame(animate);
+})();
+
+window.addEventListener('beforeunload', () => { obs.disconnect(); renderer.dispose(); }, {once:true});
+</script>
 </body>
 </html>

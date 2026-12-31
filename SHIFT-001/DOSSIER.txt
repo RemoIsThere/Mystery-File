@@ -1,0 +1,29 @@
+EXTENSION SHIFT — FIELD DOSSIER 001
+====================================
+
+ONE DOWNLOAD. TWO INTERPRETATIONS.
+
+IMAGE VIEW (.png)
+Open SHIFT-001.png in your normal image viewer. It displays the comic cover.
+
+ARCHIVE VIEW (.zip)
+1. Keep the original file. Make a copy if you want to preserve the .png name.
+2. Rename SHIFT-001.png to SHIFT-001.zip.
+3. Open the .zip with your operating system's built-in archive utility.
+4. You will find a second comic page and this dossier.
+
+WHY IT WORKS
+The file begins with a valid PNG image and its IEND end marker. A ZIP archive is
+appended after that marker. PNG readers typically stop at IEND and ignore trailing
+bytes. ZIP readers locate the End of Central Directory record near the end of the
+file and read the archive entries. Both structures are present in the same bytes.
+
+WHAT IS SUPPORTED
+- .png — image interpretation
+- .zip — archive interpretation
+
+This is a format/polyglot demonstration, not a file that can become any arbitrary
+format. Renaming it to .pdf, .html, .json, etc. will not convert it into those
+formats. No macro, executable, or network connection is used by the sample.
+
+Tested in this build with Pillow PNG decoding, Python zipfile, and the unzip CLI.
